@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo: STM32 Periféricos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen p-4 md:p-8 flex justify-center items-start">
+
+    <main class="w-full max-w-3xl bg-white rounded-2xl shadow-xl overflow-hidden mt-4 relative">
+        
+        <!-- Cabeçalho -->
+        <header class="bg-brand-600 text-white p-6 md:p-8 text-center relative z-10">
+            <h1 class="text-3xl font-bold mb-2">Quiz: Microcontroladores STM32</h1>
+            <p class="text-brand-100 text-lg">Revisão de Periféricos (GPIO, Timers, PWM, USART, ADC)</p>
+        </header>
+
+        <!-- Tela Inicial -->
+        <div id="start-screen" class="p-8 text-center flex flex-col items-center justify-center min-h-[400px]">
+            <h2 class="text-2xl font-bold mb-4">Teste seus conhecimentos!</h2>
+            <p class="text-gray-600 mb-8 max-w-lg mx-auto">
+                Este quiz contém 10 questões de múltipla escolha focadas na configuração e uso dos periféricos dos microcontroladores da família STM32.
+            </p>
+            <button onclick="startQuiz()" class="bg-brand-600 hover:bg-brand-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300 transform hover:-translate-y-1">
+                Iniciar Quiz
+            </button>
+        </div>
+
+        <!-- Tela da Pergunta -->
+        <div id="quiz-screen" class="hidden p-6 md:p-8">
+            <div class="mb-6 flex justify-between items-center text-sm font-semibold text-gray-500">
+                <span>Questão <span id="current-question-num" class="text-brand-600 text-lg">1</span> de <span id="total-questions-num">10</span></span>
+            </div>
+            
+            <div class="mb-8">
+                <h3 id="question-text" class="text-xl md:text-2xl font-semibold text-gray-900 leading-snug">
+                    Carregando pergunta...
+                </h3>
+            </div>
+
+            <div id="options-container" class="space-y-3">
+                <!-- As opções serão injetadas aqui via JavaScript -->
+            </div>
+
+            <!-- Container da Explicação (Oculto inicialmente) -->
+            <div id="explanation-container" class="hidden mt-6 p-4 rounded-lg bg-blue-50 border border-blue-200">
+                <h4 class="font-bold text-blue-900 mb-2 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Comentário do Instrutor
+                </h4>
+                <div id="explanation-text" class="text-blue-800 text-sm leading-relaxed space-y-2"></div>
+            </div>
+
+            <!-- Controles -->
+            <div class="mt-8 flex justify-end">
+                <button id="next-btn" onclick="nextQuestion()" disabled class="bg-gray-300 text-gray-500 font-bold py-2 px-6 rounded-lg transition duration-300 cursor-not-allowed">
+                    Próxima Questão
+                </button>
+            </div>
+        </div>
+
+        <!-- Tela de Resultados -->
+        <div id="result-screen" class="hidden p-8 text-center flex flex-col items-center justify-center min-h-[400px]">
+            <div class="w-24 h-24 bg-brand-100 rounded-full flex items-center justify-center mb-6">
+                <svg class="w-12 h-12 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <h2 class="text-3xl font-bold mb-2 text-gray-900">Quiz Concluído!</h2>
+            <p class="text-gray-600 mb-6">Aqui está o seu resultado:</p>
+            <div class="text-5xl font-bold text-brand-600 mb-8">
+                <span id="score-text">0</span> / 10
+            </div>
+            
+            <!-- Dicas de Revisão (Final) -->
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-6 mb-8 text-left max-w-2xl w-full">
+                <h3 class="text-xl font-bold text-blue-900 mb-3 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Dicas de Revisão
+                </h3>
+                <ul class="list-disc list-inside text-blue-800 space-y-2 text-sm">
+                    <li><strong>GPIO:</strong> Lembre-se que o ODR altera o estado de todos os bits de uma vez (leitura-modificação-escrita), enquanto o BSRR altera bits individuais atomicamente.</li>
+                    <li><strong>Timers:</strong> A fórmula básica para interrupções periódicas é: $F_{Timer} = F_{Clock} / ((PSC + 1) * (ARR + 1))$.</li>
+                    <li><strong>PWM:</strong> O período é definido pelo ARR, e o tempo em nível lógico alto (Duty Cycle) é definido pelo CCRx correspondente ao canal.</li>
+                    <li><strong>ADC:</strong> Para ler múltiplos canais sequencialmente no modo Scan sem perder dados, o uso de DMA é quase mandatório em altas velocidades.</li>
+                    <li><strong>USART:</strong> OVER8 e OVER16 alteram a amostragem do sinal. OVER8 permite taxas de transmissão maiores, enquanto OVER16 dá mais tolerância a variações do clock.</li>
+                </ul>
+            </div>
+
+            <button onclick="restartQuiz()" class="bg-brand-600 hover:bg-brand-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300">
+                Tentar Novamente
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Script para MathJax (renderização de fórmulas) -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']]
+        }
+      };
+    </script>
+
+    <!-- Lógica do Quiz -->
+    <script>
+        // Dados do Quiz
+        const quizData = [
+            {
+                question: "No STM32F411, para configurar um pino de GPIO como saída do tipo Push-Pull com resistor de Pull-up interno habilitado, quais registradores devem ser manipulados?",
+                options: [
+                    "MODER, ODR e BSRR.",
+                    "MODER, OTYPER e PUPDR.",
+                    "AFRL, AFRH e MODER.",
+                    "PUPDR, IDR e OTYPER."
+                ],
+                answer: 1,
+                explanation: "<strong>Opção correta: MODER, OTYPER e PUPDR.</strong><br>Para configurar como saída usa-se MODER; o tipo usa OTYPER; e o pull-up usa PUPDR.<br><br><strong>Por que as outras estão incorretas:</strong><br>&bull; <em>MODER, ODR e BSRR:</em> ODR e BSRR controlam o nível lógico do pino (Alto/Baixo), não a sua configuração de hardware.<br>&bull; <em>AFRL, AFRH e MODER:</em> AFRL/AFRH ativam funções alternativas (ex: I2C, SPI), não pinos GPIO de uso geral.<br>&bull; <em>PUPDR, IDR e OTYPER:</em> IDR serve para ler dados físicos de entrada, sendo inútil para configurar um pino como saída."
+            },
+            {
+                question: "Deseja-se configurar o TIMER2 de um STM32F103 para gerar uma interrupção a cada $1\\ ms$. Sabendo que a frequência do barramento APB1 é de $72\\ MHz$, quais valores de Prescaler ($PSC$) e Auto-Reload ($ARR$) são adequados?",
+                options: [
+                    "$PSC = 72$ e $ARR = 1000$.",
+                    "$PSC = 35$ e $ARR = 1999$.",
+                    "$PSC = 71$ e $ARR = 999$.",
+                    "$PSC = 7199$ e $ARR = 9$."
+                ],
+                answer: 2,
+                explanation: "<strong>Opção correta: $PSC = 71$ e $ARR = 999$.</strong><br>A fórmula correta exige somar 1 aos registradores: $F = 72M / ((71+1) * (999+1)) = 1000\\ Hz$ ($1\\ ms$).<br><br><strong>Por que as outras estão incorretas:</strong><br>&bull; <em>$PSC = 72$ e $ARR = 1000$:</em> Esquece do fator '+1' do hardware. Isso geraria uma divisão por 73 e 1001, resultando em um tempo impreciso, diferente de $1\\ ms$.<br>&bull; <em>$PSC = 35$ e $ARR = 1999$:</em> Matematicamente funcionaria, mas não é a prática comum; valores como 71 e 999 fornecem uma base de microssegundos mais amigável para outras funções.<br>&bull; <em>$PSC = 7199$ e $ARR = 9$:</em> Resulta em $1\\ ms$, mas prejudica a resolução do timer severamente por ter um $ARR$ muito baixo."
+            },
+            {
+                question: "No modo PWM (Pulse Width Modulation) do STM32, qual registrador é responsável por determinar diretamente o ciclo de trabalho (Duty Cycle) do sinal?",
+                options: [
+                    "TIMx_ARR",
+                    "TIMx_PSC",
+                    "TIMx_CCMR1",
+                    "TIMx_CCRx"
+                ],
+                answer: 3,
+                explanation: "<strong>Opção correta: TIMx_CCRx.</strong><br>Este registrador (Capture/Compare) compara seu valor com o contador (CNT) para alterar o estado do sinal, definindo o tempo em nível alto.<br><br><strong>Por que as outras estão incorretas:</strong><br>&bull; <em>TIMx_ARR:</em> Define o período total (Frequência) da onda, e não a largura do pulso (Duty Cycle).<br>&bull; <em>TIMx_PSC:</em> Define o Prescaler do clock que alimenta o Timer, alterando o quão rápido o contador incrementa.<br>&bull; <em>TIMx_CCMR1:</em> Apenas configura o <em>modo</em> do canal (ex: Modo PWM 1 ou 2), mas não armazena o valor numérico que define o ciclo de trabalho."
+            },
+            {
+                question: "Ao configurar a USART no STM32F411 para operar a $115200\\ bps$, ocorre um erro de comunicação. Ao verificar o registrador USART_BRR, percebe-se que o valor calculado não é inteiro. Como o bit OVER8 influencia este cenário?",
+                options: [
+                    "Permite maior flexibilidade no cálculo fracionário para altas taxas.",
+                    "Dobra a velocidade de transmissão ignorando o BRR.",
+                    "Força o uso do clock externo (HSE).",
+                    "Adiciona um bit de paridade extra."
+                ],
+                answer: 0,
+                explanation: "<strong>Opção correta: Permite maior flexibilidade...</strong><br>O OVER8 reduz as amostragens do sinal de 16x para 8x. Isso permite alcançar taxas de Baud Rate mais altas dividindo o clock por valores menores, facilitando o encaixe do valor fracionário do BRR.<br><br><strong>Por que as outras estão incorretas:</strong><br>&bull; <em>Dobra a velocidade... ignorando o BRR:</em> Totalmente falso. A USART do STM32 jamais ignora o BRR para gerar a taxa de comunicação.<br>&bull; <em>Força o uso do clock (HSE):</em> O clock da USART depende do barramento APB (PCLK), e não da seleção de fonte HSI/HSE pelo OVER8.<br>&bull; <em>Adiciona um bit de paridade extra:</em> Paridade é configurada independentemente nos registradores CR1/CR2 (bits PCE, PS, M)."
+            },
+            {
+                question: "O conversor ADC do STM32F103 possui uma resolução de $12$ bits. Se a tensão de referência $V_{REF+}$ for de $3.3\\ V$, qual será o valor digital aproximado lido para uma tensão de entrada de $1.65\\ V$?",
+                options: [
+                    "$1023$",
+                    "$2047$",
+                    "$4095$",
+                    "$1650$"
+                ],
+                answer: 1,
+                explanation: "<strong>Opção correta: $2047$.</strong><br>Um ADC de 12 bits vai de 0 a 4095. Como $1.65\\ V$ é exatamente a metade de $3.3\\ V$, o valor digital convertido será a metade de 4095 ($2047.5 \\approx 2047$).<br><br><strong>Por que as outras estão incorretas:</strong><br>&bull; <em>$1023$:</em> Essa seria a leitura de metade da escala apenas se o ADC estivesse configurado para uma resolução menor de 11 bits, ou leitura máxima para 10 bits.<br>&bull; <em>$4095$:</em> Esse seria o valor lido se a tensão aplicada no pino fosse o limite máximo da escala (igual a $3.3\\ V$).<br>&bull; <em>$1650$:</em> Este é apenas um distrator baseado nos números da tensão $1.65\\ V$. O ADC trabalha em binário, não em formato decimal direto da tensão."
+            },
+            {
+                question: "Qual é a principal vantagem de utilizar o registrador BSRR em vez do ODR para manipular pinos de saída GPIO no STM32?",
+                options: [
+                    "Consome menos energia do microcontrolador.",
+                    "Permite ler o estado atual do pino mais rapidamente.",
+                    "Atomicidade na escrita dos bits de saída.",
+                    "Permite configurar o pino como entrada e saída simultaneamente."
+                ],
+                answer: 2,
+                explanation: "<strong>Opção correta: Atomicidade na escrita.</strong><br>O BSRR garante que você possa ligar ou desligar pinos específicos em apenas 1 ciclo de clock de instrução, evitando que interrupções atrapalhem e corrompam a operação de leitura-modificação-escrita necessária no ODR.<br><br><strong>Por que as outras estão incorretas:</strong><br>&bull; <em>Consome menos energia:</em> Não há diferença técnica mensurável de consumo entre gravar no BSRR ou no ODR.<br>&bull; <em>Permite ler o estado...:</em> O BSRR é um registrador apenas de <em>escrita</em>. O estado deve ser lido usando o registrador IDR.<br>&bull; <em>Configurar entrada e saída simultaneamente:</em> Essa característica é definida pelo MODER; um pino não pode ser as duas coisas ao mesmo tempo."
+            },
+            {
+                question: "Ao utilizar o ADC do STM32F411 em modo de 'Scan' com múltiplos canais, qual configuração é essencial para evitar a perda de dados entre as conversões?",
+                options: [
+                    "Aumentar o tempo de amostragem (Sampling Time).",
+                    "Uso do controlador DMA (Direct Memory Access).",
+                    "Habilitar a interrupção de EOC (End of Conversion) para cada canal.",
+                    "Reduzir o clock do ADC via prescaler."
+                ],
+                answer: 1,
+                explanation: "<strong>Opção correta: Uso do controlador DMA.</strong><br>No modo Scan, os canais são convertidos em sequência rápida para o mesmo registrador (DR). O DMA copia o dado do ADC diretamente para a memória antes que a próxima conversão termine e sobrescreva (Overrun) o valor anterior.<br><br><strong>Por que as outras estão incorretas:</strong><br>&bull; <em>Aumentar tempo de amostragem:</em> Apenas atrasa as conversões, mas os dados ainda se sobrescreverão sem o DMA.<br>&bull; <em>Interrupção EOC para cada canal:</em> Em taxas de conversão de MHz, interromper a CPU a cada nova conversão irá sobrecarregar (travar) o processador.<br>&bull; <em>Reduzir o clock do ADC:</em> Diminui a performance do sistema inteiro e ainda não resolve o gargalo de leitura da CPU no Data Register."
+            },
+            {
+                question: "Na USART do STM32, qual a diferença fundamental entre as flags TXE (Transmit data register empty) e TC (Transmission complete)?",
+                options: [
+                    "TXE indica erro de transmissão; TC indica sucesso.",
+                    "TXE é usada para recepção; TC é usada para transmissão.",
+                    "TXE indica buffer pronto; TC indica linha ociosa.",
+                    "Não há diferença, são nomes alternativos para a mesma flag."
+                ],
+                answer: 2,
+                explanation: "<strong>Opção correta: TXE indica buffer pronto; TC indica linha ociosa.</strong><br>A flag TXE sobe indicando que o buffer (TDR) está vazio e pode receber o próximo byte, embora o byte atual ainda esteja sendo fisicamente empurrado. A flag TC só acende quando o byte inteiro finalmente saiu pelo pino TX.<br><br><strong>Por que as outras estão incorretas:</strong><br>&bull; <em>TXE indica erro...:</em> TXE não é um erro. Ambas indicam estados de progresso normais em uma transmissão.<br>&bull; <em>TXE recepção / TC transmissão:</em> Ambas pertencem à Transmissão (TX). A recepção (RX) utiliza flags como RXNE (RX Not Empty).<br>&bull; <em>Não há diferença:</em> Se ignorar a diferença, você pode cortar uma transmissão pela metade antes dela sair fisicamente do pino ao colocar o hardware em sleep logo após a flag TXE."
+            },
+            {
+                question: "No STM32F411, os pinos de GPIO possuem um registrador chamado OSPEEDR. Qual o impacto direto de configurar este registrador para 'Very High Speed'?",
+                options: [
+                    "Aumento da tensão de saída do pino.",
+                    "Aumento do Slew Rate do sinal de saída.",
+                    "Redução do consumo de corrente do pino.",
+                    "Aumento da frequência do clock interno da CPU."
+                ],
+                answer: 1,
+                explanation: "<strong>Opção correta: Aumento do Slew Rate.</strong><br>Velocidades maiores tornam as bordas de subida e descida do sinal (Slew Rate) mais rápidas, adequadas para comunicações de alta frequência como o SPI.<br><br><strong>Por que as outras estão incorretas:</strong><br>&bull; <em>Aumento da tensão de saída:</em> A tensão máxima de saída de um pino é limitada fisicamente pela tensão de alimentação conectada ao VDD (ex: 3.3V).<br>&bull; <em>Redução do consumo:</em> Na verdade, transições mais íngremes (High Speed) aumentam a emissão de ruído (EMI) e o consumo de corrente (comutação).<br>&bull; <em>Aumento da frequência... da CPU:</em> A frequência do núcleo da CPU é controlada pela árvore de Clocks e circuito PLL (RCC), não pelos pinos GPIO."
+            },
+            {
+                question: "Para obter a resolução máxima de um sinal PWM de $10$ bits (0 a 1023) com um timer operando a $84\\ MHz$ no STM32F411, qual deve ser o valor aproximado da frequência do PWM?",
+                options: [
+                    "$42\\ kHz$",
+                    "$8.2\\ MHz$",
+                    "$840\\ kHz$",
+                    "$82\\ kHz$"
+                ],
+                answer: 3,
+                explanation: "<strong>Opção correta: $82\\ kHz$.</strong><br>Para ter exatos 10 bits de resolução, o timer precisa contar $1024$ passos. A fórmula é $F_{PWM} = F_{Timer} / (ARR+1)$. Resolvendo: $84.000.000 / 1024 \\approx 82031\\ Hz$ (ou $82\\ kHz$).<br><br><strong>Por que as outras estão incorretas:</strong><br>&bull; <em>$42\\ kHz$:</em> Seria a resposta correta apenas se a base do clock fosse $42\\ MHz$ (metade) ou se a resolução fosse de 11 bits ($2048$ passos).<br>&bull; <em>$8.2\\ MHz$:</em> Erro grave de matemática. Um PWM de $8\\ MHz$ usando um clock de $84\\ MHz$ limitaria sua resolução para no máximo uns $10$ passos (cerca de $3$ a $4$ bits).<br>&bull; <em>$840\\ kHz$:</em> Resultado comum do erro de se dividir o clock por $100$ na base decimal, quando resoluções de timer devem sempre seguir base binária ($2^n$)."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+
+        // Elementos do DOM
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const currentQuestionNum = document.getElementById('current-question-num');
+        const totalQuestionsNum = document.getElementById('total-questions-num');
+        const scoreText = document.getElementById('score-text');
+        
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationText = document.getElementById('explanation-text');
+
+        // Inicialização
+        totalQuestionsNum.textContent = quizData.length;
+
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            hasAnswered = false;
+            nextBtn.disabled = true;
+            nextBtn.classList.remove('bg-brand-600', 'text-white', 'hover:bg-brand-500');
+            nextBtn.classList.add('bg-gray-300', 'text-gray-500', 'cursor-not-allowed');
+            
+            // Oculta explicação ao carregar nova questão
+            explanationContainer.classList.add('hidden');
+            
+            const currentQuestion = quizData[currentQuestionIndex];
+            
+            currentQuestionNum.textContent = currentQuestionIndex + 1;
+            questionText.innerHTML = currentQuestion.question;
+            
+            optionsContainer.innerHTML = '';
+            
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerHTML = option;
+                // Classes base para o botão de opção
+                button.className = 'w-full text-left p-4 rounded-xl border-2 border-gray-200 bg-white hover:border-brand-500 hover:bg-brand-50 transition duration-200 font-medium text-gray-700';
+                button.onclick = () => selectOption(index, button);
+                optionsContainer.appendChild(button);
+            });
+
+            // Força a re-renderização do MathJax, caso a questão tenha fórmulas LaTeX
+            if (window.MathJax) {
+                MathJax.typesetPromise([questionText, optionsContainer]).catch((err) => console.log(err.message));
+            }
+        }
+
+        function selectOption(selectedIndex, selectedButton) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            const isCorrect = selectedIndex === currentQuestion.answer;
+            
+            const allButtons = optionsContainer.querySelectorAll('button');
+
+            // Desabilita todos os botões e aplica estilos padrão de desativado
+            allButtons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-brand-500', 'hover:bg-brand-50', 'cursor-pointer');
+                btn.classList.add('opacity-70', 'cursor-default');
+            });
+
+            // Destaca a resposta correta e a incorreta (se aplicável)
+            if (isCorrect) {
+                score++;
+                selectedButton.classList.remove('border-gray-200', 'bg-white', 'opacity-70');
+                selectedButton.classList.add('border-green-500', 'bg-green-100', 'text-green-800', 'opacity-100');
+            } else {
+                selectedButton.classList.remove('border-gray-200', 'bg-white', 'opacity-70');
+                selectedButton.classList.add('border-red-500', 'bg-red-100', 'text-red-800', 'opacity-100');
+                
+                // Encontra e destaca qual era a resposta correta de fato
+                const correctButton = allButtons[currentQuestion.answer];
+                correctButton.classList.remove('border-gray-200', 'bg-white', 'opacity-70');
+                correctButton.classList.add('border-green-500', 'bg-green-50', 'text-green-800', 'opacity-100');
+            }
+
+            // Exibe a explicação/dica da questão
+            explanationText.innerHTML = currentQuestion.explanation;
+            explanationContainer.classList.remove('hidden');
+            
+            // Re-renderiza MathJax na explicação se necessário
+            if (window.MathJax) {
+                MathJax.typesetPromise([explanationText]).catch((err) => console.log(err.message));
+            }
+
+            // Habilita o botão "Próxima Questão" ou "Finalizar"
+            nextBtn.disabled = false;
+            nextBtn.classList.remove('bg-gray-300', 'text-gray-500', 'cursor-not-allowed');
+            nextBtn.classList.add('bg-brand-600', 'text-white', 'hover:bg-brand-500');
+
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextBtn.textContent = 'Finalizar Quiz';
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            scoreText.textContent = score;
+            
+            // Re-renderiza o MathJax na tela de resultados, pois há fórmulas nas Dicas Finais
+            if (window.MathJax) {
+                MathJax.typesetPromise([resultScreen]).catch((err) => console.log(err.message));
+            }
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            nextBtn.textContent = 'Próxima Questão';
+        }
+    </script>
+</body>
+</html>
